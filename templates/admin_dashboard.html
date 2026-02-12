@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Управление FAQ — Админ-панель</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body style="background: var(--gray-50);">
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="container" style="max-width: 1400px;">
+            <div class="navbar-content">
+                <a href="{{ url_for('index') }}" class="navbar-brand">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>Приёмная комиссия / Админ-панель</span>
+                </a>
+                <div class="navbar-links">
+                    <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> На сайт</a>
+                    <a href="{{ url_for('admin_logout') }}" style="color: var(--danger);">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="admin-wrapper">
+        <!-- Хедер админки -->
+        <div class="admin-header">
+            <div class="admin-title">
+                <h1><i class="fas fa-sliders-h" style="color: var(--primary); margin-right: 12px;"></i> Управление базой знаний</h1>
+                <p>Редактируйте вопросы, добавляйте новые и отслеживайте статистику</p>
+            </div>
+            <div class="admin-actions">
+                <button onclick="openAddModal()" class="btn btn-primary">
+                    <i class="fas fa-plus-circle"></i> Добавить вопрос
+                </button>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total }}</div>
+                <div class="stat-label">Всего вопросов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color: var(--success);">{{ stats.active }}</div>
+                <div class="stat-label">Активных</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color: var(--warning);">{{ stats.inactive }}</div>
+                <div class="stat-label">Скрытых</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total_views }}</div>
+                <div class="stat-label">Просмотров</div>
+            </div>
+        </div>
+
+        <!-- Таблица вопросов -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Категория</th>
+                        <th>Вопрос</th>
+                        <th>Статус</th>
+                        <th>Порядок</th>
+                        <th>Просмотры</th>
+                        <th>Создан</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for faq in faqs %}
+                    <tr>
+                        <td style="font-weight: 600; color: var(--gray-900);">#{{ faq.id }}</td>
+                        <td>
+                            <span style="background: var(--primary-soft); color: var(--primary); padding: 6px 14px; border-radius: 40px; font-size: 0.8rem; font-weight: 600;">
+                                <i class="fas fa-tag" style="margin-right: 4px;"></i> {{ faq.category }}
+                            </span>
+                        </td>
+                        <td style="max-width: 350px;">
+                            <div style="font-weight: 600; color: var(--gray-900); margin-bottom: 4px;">{{ faq.question[:60] }}{% if faq.question|length > 60 %}...{% endif %}</div>
+                            <div style="color: var(--gray-500); font-size: 0.8rem;">
+                                {{ faq.answer[:80] }}{% if faq.answer|length > 80 %}...{% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if faq.is_active %}
+                                <span class="badge badge-active"><i class="fas fa-check-circle"></i> Активен</span>
+                            {% else %}
+                                <span class="badge badge-inactive"><i class="fas fa-eye-slash"></i> Скрыт</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: center;">{{ faq.order|default(0) }}</td>
+                        <td style="text-align: center;">{{ faq.views|default(0) }}</td>
+                        <td style="color: var(--gray-500); font-size: 0.85rem;">
+                            {{ faq.created_at[:10] if faq.created_at else '—' }}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 8px;">
+                                <button onclick="openEditModal({{ faq.id }}, '{{ faq.category|replace("'", "\\'") }}', '{{ faq.question|replace("'", "\\'") }}', '{{ faq.answer|replace("'", "\\'") }}', {{ faq.order|default(0) }}, {{ 'true' if faq.is_active else 'false' }})"
+                                        class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.8rem;">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <a href="{{ url_for('admin_toggle', question_id=faq.id) }}"
+                                   class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.8rem; background: var(--gray-100);">
+                                    {% if faq.is_active %}
+                                        <i class="fas fa-eye-slash"></i>
+                                    {% else %}
+                                        <i class="fas fa-eye"></i>
+                                    {% endif %}
+                                </a>
+                                <a href="{{ url_for('admin_delete', question_id=faq.id) }}"
+                                   onclick="return confirm('Удалить вопрос? Это действие нельзя отменить.')"
+                                   class="btn btn-danger" style="padding: 8px 16px; font-size: 0.8rem;">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Подсказка -->
+        <div style="display: flex; gap: 16px; align-items: start; background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); padding: 24px; color: var(--gray-600);">
+            <i class="fas fa-lightbulb" style="font-size: 1.75rem; color: var(--warning);"></i>
+            <div>
+                <strong style="color: var(--gray-800); display: block; margin-bottom: 8px;">Советы по работе с вопросами:</strong>
+                <ul style="margin-left: 20px;">
+                    <li style="margin-bottom: 4px;"><strong>Порядок:</strong> чем меньше число, тем выше вопрос в категории</li>
+                    <li style="margin-bottom: 4px;"><strong>Статус «Скрыт»:</strong> вопрос не показывается пользователям</li>
+                    <li style="margin-bottom: 4px;"><strong>Форматирование:</strong> используйте пустые строки для разделения абзацев</li>
+                    <li><strong>Категории:</strong> создаются автоматически при добавлении вопроса</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-plus-circle" style="color: var(--primary);"></i> Добавить вопрос</h2>
+            <form method="POST" action="{{ url_for('admin_add') }}">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Категория</label>
+                    <input type="text" name="category" class="form-control" value="Общее" placeholder="Например: Начало работы" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-question-circle"></i> Вопрос</label>
+                    <input type="text" name="question" class="form-control" placeholder="Введите вопрос" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Ответ</label>
+                    <textarea name="answer" class="form-control" placeholder="Введите ответ. Для новой строки нажмите Enter" rows="6" required></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
+                    <div class="form-group">
+                        <label><i class="fas fa-sort-numeric-down"></i> Порядок</label>
+                        <input type="number" name="order" class="form-control" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-eye"></i> Статус</label>
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" name="is_active" id="add_is_active" checked>
+                            <label for="add_is_active" style="margin: 0; font-weight: normal;">Активен (виден на сайте)</label>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 32px;">
+                    <button type="button" onclick="closeAddModal()" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Сохранить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-edit" style="color: var(--primary);"></i> Редактировать вопрос</h2>
+            <form method="POST" action="" id="editForm">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Категория</label>
+                    <input type="text" name="category" id="editCategory" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-question-circle"></i> Вопрос</label>
+                    <input type="text" name="question" id="editQuestion" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Ответ</label>
+                    <textarea name="answer" id="editAnswer" class="form-control" rows="6" required></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
+                    <div class="form-group">
+                        <label><i class="fas fa-sort-numeric-down"></i> Порядок</label>
+                        <input type="number" name="order" id="editOrder" class="form-control" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-eye"></i> Статус</label>
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" name="is_active" id="editIsActive">
+                            <label for="editIsActive" style="margin: 0; font-weight: normal;">Активен (виден на сайте)</label>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 32px;">
+                    <button type="button" onclick="closeEditModal()" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Сохранить изменения
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<!-- Карточка разработчика -->
+<div style="margin-top: 40px; background: white; border: 1px solid var(--gray-200); border-radius: 24px; padding: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+        <div style="background: var(--primary-soft); width: 64px; height: 64px; border-radius: 32px; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+            🛠️
+        </div>
+        <div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--gray-900); margin-bottom: 6px;">Поддержка и доработка системы</h3>
+            <p style="color: var(--gray-600); margin-bottom: 0; max-width: 500px;">
+                Добавление новых специальностей, исправление ошибок, настройка прав доступа, консультации
+            </p>
+        </div>
+    </div>
+    <div style="display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap;">
+        <a href="https://t.me/kem_555" target="_blank" style="background: var(--primary); color: white; padding: 12px 28px; border-radius: 40px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+            <i class="fab fa-telegram-plane"></i> @kem_555
+        </a>
+        <a href="https://max.ru/join/YJD35vLOe95l8F96ggcT61UH4H21c_PE4vAjWgLEHjE" target="_blank" style="background: var(--gray-100); color: var(--gray-700); padding: 12px 28px; border-radius: 40px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--gray-200);">
+            <i class="fas fa-comments"></i> MAX
+        </a>
+    </div>
+</div>
+
+<!-- Прямая ссылка на скрипт (для администраторов) -->
+<div style="margin-top: 24px; padding: 20px; background: var(--gray-50); border-radius: 16px; border: 1px dashed var(--gray-300); color: var(--gray-600); display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+    <i class="fas fa-code" style="font-size: 24px; color: var(--primary);"></i>
+    <span style="font-family: monospace; background: white; padding: 8px 16px; border-radius: 40px; border: 1px solid var(--gray-200);">
+        function transferData() { ... }
+    </span>
+    <span style="color: var(--gray-600);">Скрипт автоматического распределения</span>
+</div>
+
+    <script>
+        // Модальное окно добавления
+        function openAddModal() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').style.display = 'none';
+        }
+
+        // Модальное окно редактирования
+        function openEditModal(id, category, question, answer, order, isActive) {
+            document.getElementById('editForm').action = '/admin/edit/' + id;
+            document.getElementById('editCategory').value = category;
+            document.getElementById('editQuestion').value = question;
+            document.getElementById('editAnswer').value = answer;
+            document.getElementById('editOrder').value = order;
+            document.getElementById('editIsActive').checked = isActive;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // Закрытие по клику вне модалки
+        window.onclick = function(event) {
+            const addModal = document.getElementById('addModal');
+            const editModal = document.getElementById('editModal');
+            if (event.target == addModal) {
+                addModal.style.display = 'none';
+            }
+            if (event.target == editModal) {
+                editModal.style.display = 'none';
+            }
+        }
+
+        // Адаптивность таблицы
+        window.addEventListener('load', function() {
+            if (window.innerWidth <= 768) {
+                const container = document.querySelector('.table-container');
+                if (container) {
+                    container.style.overflowX = 'auto';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

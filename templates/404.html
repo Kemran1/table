@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Страница не найдена</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .error-container {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            border-radius: 24px;
+            padding: 50px 30px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <div style="font-size: 80px; margin-bottom: 20px;">😕</div>
+        <h1 style="font-size: 3em; color: var(--primary); margin-bottom: 10px;">404</h1>
+        <h2 style="margin-bottom: 20px; color: var(--dark);">Страница не найдена</h2>
+        <p style="color: var(--secondary); margin-bottom: 30px; font-size: 1.1em;">
+            Возможно, она была перемещена или вы указали неверный адрес.
+        </p>
+        <a href="{{ url_for('index') }}"
+           style="display: inline-block; padding: 16px 40px; background: var(--primary); color: white; text-decoration: none; border-radius: 30px; font-weight: 500; transition: all 0.3s;">
+            ← Вернуться на главную
+        </a>
+    </div>
+</body>
+</html>
